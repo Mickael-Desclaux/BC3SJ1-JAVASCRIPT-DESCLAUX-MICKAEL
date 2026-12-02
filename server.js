@@ -2,6 +2,7 @@ const express = require("express");
 const bodyParser = require("body-parser");
 const booksrouter = require("./router/books");
 const usersRouter = require("./router/users");
+const loanRouter = require("./router/loan");
 const cors = require("cors");
 const path = require("path");
 const cookieParser = require("cookie-parser");
@@ -32,6 +33,7 @@ router.use(cors(corsOptions));
 router.use(cookieParser());
 router.use("/api/books", booksrouter);
 router.use("/api/users", usersRouter);
+router.use("/api/loans", loanRouter);
 
 router.post("/api/logout", (req, res) => {
 	req.session.destroy();
