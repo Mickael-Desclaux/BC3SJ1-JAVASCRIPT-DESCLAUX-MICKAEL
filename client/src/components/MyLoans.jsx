@@ -1,0 +1,173 @@
+import { useCallback, useEffect, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import PropTypes from 'prop-types'
+import toast from 'react-hot-toast'
+import { format, parseISO } from 'date-fns'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { faRotateLeft, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons'
+import ReturnDialog from './ReturnDialog'
+import './../styles/booklist.css'
+import './../styles/loan.css'
+
+const base = import.meta.env.VITE_BASE_URL || '/'
+
+const formatDate = (isoDate) => format(parseISO(isoDate), 'dd/MM/yyyy')
+
+const LoanStatus = ({ loan }) => {
+    if (loan.date_retour_effective) {
+        return <>Rendu le {formatDate(loan.date_retour_effective)}</>
+    }
+    if (loan.en_retard) {
+        return (
+            <span className="loan-overdue">
+                <FontAwesomeIcon icon={faTriangleExclamation} />
+                En retard
+            </span>
+        )
+    }
+    return <>En cours</>
+}
+
+LoanStatus.propTypes = {
+    loan: PropTypes.shape({
+        date_retour_effective: PropTypes.string,
+        en_retard: PropTypes.bool.isRequired
+    }).isRequired
+}
+
+const MyLoans = () => {
+    const navigate = useNavigate()
+    const [searchParams, setSearchParams] = useSearchParams()
+    const rawPage = searchParams.get('page')
+    const [loans, setLoans] = useState(null)
+    const [pagination, setPagination] = useState(null)
+    const [error, setError] = useState('')
+    const [loanToReturn, setLoanToReturn] = useState(null)
+
+    const goToPage = useCallback((page, options) => {
+        setSearchParams(page > 1 ? { page: String(page) } : {}, options)
+    }, [setSearchParams])
+
+    const fetchLoans = useCallback(async () => {
+        setError('')
+        const query = rawPage === null ? '' : `?page=${encodeURIComponent(rawPage)}`
+        try {
+            const response = await fetch(`${base}api/loans${query}`, { credentials: 'include' })
+            if (response.status === 401 || response.status === 403) {
+                navigate('/login')
+                return
+            }
+            if (response.status === 400) {
+                // ?page=abc ou ?page=0 : retour à la première page
+                goToPage(1, { replace: true })
+                return
+            }
+            if (!response.ok) throw new Error(`HTTP ${response.status}`)
+
+            const result = await response.json()
+            const { page, totalPages } = result.pagination
+            if (totalPages > 0 && page > totalPages) {
+                goToPage(totalPages, { replace: true })
+                return
+            }
+            setLoans(result.data)
+            setPagination(result.pagination)
+        } catch (err) {
+            console.error('Erreur:', err)
+            setError('Impossible de récupérer vos emprunts.')
+        }
+    }, [rawPage, navigate, goToPage])
+
+    useEffect(() => {
+        fetchLoans()
+    }, [fetchLoans])
+
+    const handleReturned = () => {
+        toast.success(`« ${loanToReturn.livre.titre} » rendu, merci !`)
+        setLoanToReturn(null)
+        fetchLoans()
+    }
+
+    if (error) {
+        return <div className="container"><p className="error-message">{error}</p></div>
+    }
+    if (!loans) {
+        return <div className="container"><p>Chargement…</p></div>
+    }
+
+    return (
+        <div className="container">
+            <h2>Mes emprunts</h2>
+            {loans.length === 0 ? (
+                <p>
+                    Vous n&apos;avez aucun emprunt. <Link to="/books">Voir la liste des livres</Link>
+                </p>
+            ) : (
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Image</th>
+                            <th>Titre</th>
+                            <th>Auteur</th>
+                            <th>Emprunté le</th>
+                            <th>Retour prévu</th>
+                            <th>Statut</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {loans.map(loan => (
+                            <tr key={loan.id_emprunt}>
+                                <td><img className="book-image" src={loan.livre.photo_url} alt={loan.livre.titre} /></td>
+                                <td><Link to={`/book/${loan.livre.id}`}>{loan.livre.titre}</Link></td>
+                                <td>{loan.livre.auteur}</td>
+                                <td>{formatDate(loan.date_emprunt)}</td>
+                                <td>{formatDate(loan.date_retour_prevue)}</td>
+                                <td><LoanStatus loan={loan} /></td>
+                                <td>
+                                    {!loan.date_retour_effective && (
+                                        <button className="loan-btn" onClick={() => setLoanToReturn(loan)}>
+                                            <FontAwesomeIcon icon={faRotateLeft} />
+                                            Rendre
+                                        </button>
+                                    )}
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            )}
+
+            {pagination.totalPages > 1 && (
+                <nav className="pagination" aria-label="Pagination des emprunts">
+                    <button
+                        className="loan-btn"
+                        onClick={() => goToPage(pagination.page - 1)}
+                        disabled={pagination.page <= 1}
+                    >
+                        ‹ Précédent
+                    </button>
+                    <span>Page {pagination.page} sur {pagination.totalPages}</span>
+                    <button
+                        className="loan-btn"
+                        onClick={() => goToPage(pagination.page + 1)}
+                        disabled={pagination.page >= pagination.totalPages}
+                    >
+                        Suivant ›
+                    </button>
+                </nav>
+            )}
+
+            {loanToReturn && (
+                <ReturnDialog
+                    loan={loanToReturn}
+                    onClose={() => setLoanToReturn(null)}
+                    onReturned={handleReturned}
+                    onConflict={fetchLoans}
+                />
+            )}
+        </div>
+    )
+}
+
+export default MyLoans

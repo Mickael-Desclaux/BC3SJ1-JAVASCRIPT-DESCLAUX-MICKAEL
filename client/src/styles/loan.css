@@ -74,3 +74,31 @@
     gap: 10px;
     margin-top: 10px;
 }
+
+.borrow-dialog-text {
+    text-align: left;
+}
+
+/* Page « Mes emprunts » */
+
+/* Pas de couleur d'alerte dans la charte : rouge de .error-message */
+.loan-overdue {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #FF0000;
+    font-weight: bold;
+}
+
+.pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 15px;
+    margin-top: 20px;
+}
+
+.pagination .loan-btn:disabled,
+.pagination .loan-btn:disabled:hover {
+    background-color: #6C757D;
+}
