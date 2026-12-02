@@ -10,6 +10,7 @@ const db = require("./database");
 
 const MAX_LOAN_DAYS = 30;
 const DATE_FORMAT = "yyyy-MM-dd";
+const PAGE_SIZE = 10;
 
 class LoanError extends Error {
 	constructor(status, message) {
@@ -146,4 +147,72 @@ async function returnLoan({ userId, loanId }) {
 	return loan;
 }
 
-module.exports = { createLoan, returnLoan, LoanError, MAX_LOAN_DAYS };
+// En retard : pas encore rendu et la date de retour prévue est dépassée
+function isOverdue(row, today) {
+	if (row.date_retour_effective) return false;
+	const due = parse(row.date_retour_prevue, DATE_FORMAT, new Date());
+	return isAfter(today, due);
+}
+
+async function listLoans({ userId, page = 1 }) {
+	if (!Number.isInteger(page) || page < 1) {
+		throw new LoanError(400, "page doit être un entier supérieur ou égal à 1");
+	}
+
+	const conn = db.promise();
+
+	const [[{ total }]] = await conn.query(
+		"SELECT COUNT(*) AS total FROM emprunts WHERE id_utilisateur = ?",
+		[userId],
+	);
+
+	// Emprunts en cours d'abord, puis du plus récent au plus ancien
+	const [rows] = await conn.query(
+		`SELECT e.id_emprunt,
+			DATE_FORMAT(e.date_emprunt, '%Y-%m-%d') AS date_emprunt,
+			DATE_FORMAT(e.date_retour_prevue, '%Y-%m-%d') AS date_retour_prevue,
+			DATE_FORMAT(e.date_retour_effective, '%Y-%m-%d') AS date_retour_effective,
+			l.id AS livre_id, l.titre AS livre_titre, l.auteur AS livre_auteur,
+			l.photo_url AS livre_photo_url
+		FROM emprunts e
+		JOIN livres l ON l.id = e.id_livre
+		WHERE e.id_utilisateur = ?
+		ORDER BY e.date_retour_effective IS NULL DESC, e.date_emprunt DESC, e.id_emprunt DESC
+		LIMIT ? OFFSET ?`,
+		[userId, PAGE_SIZE, (page - 1) * PAGE_SIZE],
+	);
+
+	const today = startOfToday();
+	const data = rows.map((row) => ({
+		id_emprunt: row.id_emprunt,
+		date_emprunt: row.date_emprunt,
+		date_retour_prevue: row.date_retour_prevue,
+		date_retour_effective: row.date_retour_effective,
+		en_retard: isOverdue(row, today),
+		livre: {
+			id: row.livre_id,
+			titre: row.livre_titre,
+			auteur: row.livre_auteur,
+			photo_url: row.livre_photo_url,
+		},
+	}));
+
+	return {
+		data,
+		pagination: {
+			page,
+			pageSize: PAGE_SIZE,
+			total,
+			totalPages: Math.ceil(total / PAGE_SIZE),
+		},
+	};
+}
+
+module.exports = {
+	createLoan,
+	returnLoan,
+	listLoans,
+	LoanError,
+	MAX_LOAN_DAYS,
+	PAGE_SIZE,
+};

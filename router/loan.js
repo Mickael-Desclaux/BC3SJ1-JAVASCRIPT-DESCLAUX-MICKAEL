@@ -4,6 +4,7 @@ const { authenticateToken } = require("./../middlewares/auth");
 const {
 	createLoan,
 	returnLoan,
+	listLoans,
 	LoanError,
 } = require("./../services/loan-service");
 
@@ -16,6 +17,16 @@ function sendError(res, err) {
 }
 
 router
+
+	.get("/", authenticateToken, async (req, res) => {
+		try {
+			// Sans ?page : page 1. "abc" ou "" donnent NaN ou 0, refusés par le service
+			const page = req.query.page === undefined ? 1 : Number(req.query.page);
+			res.json(await listLoans({ userId: req.user.id, page }));
+		} catch (err) {
+			sendError(res, err);
+		}
+	})
 
 	.post("/", authenticateToken, async (req, res) => {
 		const { bookId, dueDate } = req.body;
