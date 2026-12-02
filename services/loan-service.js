@@ -147,11 +147,12 @@ async function returnLoan({ userId, loanId }) {
 	return loan;
 }
 
-// En retard : pas encore rendu et la date de retour prévue est dépassée
+// En retard : pas encore rendu et emprunté depuis plus de MAX_LOAN_DAYS jours
+// (on ne regarde pas date_retour_prevue, qui peut être plus courte)
 function isOverdue(row, today) {
 	if (row.date_retour_effective) return false;
-	const due = parse(row.date_retour_prevue, DATE_FORMAT, new Date());
-	return isAfter(today, due);
+	const loanDate = parse(row.date_emprunt, DATE_FORMAT, new Date());
+	return isAfter(today, addDays(loanDate, MAX_LOAN_DAYS));
 }
 
 async function listLoans({ userId, page = 1 }) {
@@ -183,6 +184,22 @@ async function listLoans({ userId, page = 1 }) {
 	);
 
 	const today = startOfToday();
+
+	// Retards sur tous les emprunts, pas seulement la page affichée. La date du jour
+	// vient de Node (comme en_retard) : CURDATE() dépendrait du fuseau de MySQL
+	// date_emprunt < aujourd'hui - 30 jours  <=>  aujourd'hui > date_emprunt + 30 jours (cf. isOverdue)
+	const [overdue] = await conn.query(
+		`SELECT e.id_emprunt, l.titre,
+			DATE_FORMAT(e.date_emprunt, '%Y-%m-%d') AS date_emprunt
+		FROM emprunts e
+		JOIN livres l ON l.id = e.id_livre
+		WHERE e.id_utilisateur = ?
+			AND e.date_retour_effective IS NULL
+			AND e.date_emprunt < ?
+		ORDER BY e.date_emprunt ASC, e.id_emprunt ASC`,
+		[userId, format(addDays(today, -MAX_LOAN_DAYS), DATE_FORMAT)],
+	);
+
 	const data = rows.map((row) => ({
 		id_emprunt: row.id_emprunt,
 		date_emprunt: row.date_emprunt,
@@ -205,6 +222,7 @@ async function listLoans({ userId, page = 1 }) {
 			total,
 			totalPages: Math.ceil(total / PAGE_SIZE),
 		},
+		overdue,
 	};
 }
 

@@ -23,11 +23,12 @@ function dbRow(overrides = {}) {
 	};
 }
 
-// COUNT puis SELECT de la page
-function mockDb({ total = 1, rows = [dbRow()] } = {}) {
+// COUNT, SELECT de la page, puis SELECT des retards
+function mockDb({ total = 1, rows = [dbRow()], overdue = [] } = {}) {
 	mockQuery
 		.mockResolvedValueOnce([[{ total }]])
-		.mockResolvedValueOnce([rows]);
+		.mockResolvedValueOnce([rows])
+		.mockResolvedValueOnce([overdue]);
 }
 
 async function expectLoanError(input, status) {
@@ -115,6 +116,7 @@ describe("listLoans - réponse", () => {
 				},
 			],
 			pagination: { page: 2, pageSize: 10, total: 23, totalPages: 3 },
+			overdue: [],
 		});
 	});
 
@@ -123,6 +125,7 @@ describe("listLoans - réponse", () => {
 		await expect(listLoans({ userId: 2 })).resolves.toEqual({
 			data: [],
 			pagination: { page: 1, pageSize: 10, total: 0, totalPages: 0 },
+			overdue: [],
 		});
 	});
 
@@ -141,17 +144,55 @@ describe("listLoans - réponse", () => {
 
 describe("listLoans - en_retard", () => {
 	test.each([
-		["retour prévu demain", false, { date_retour_prevue: "2026-12-03" }],
-		["retour prévu aujourd'hui", false, { date_retour_prevue: "2026-12-02" }],
-		["retour prévu hier", true, { date_retour_prevue: "2026-12-01" }],
+		["emprunté il y a 29 jours", false, { date_emprunt: "2026-11-03" }],
+		["emprunté il y a 30 jours pile", false, { date_emprunt: "2026-11-02" }],
+		["emprunté il y a 31 jours", true, { date_emprunt: "2026-11-01" }],
 		[
-			"rendu en retard",
+			"date prévue dépassée mais moins de 30 jours",
 			false,
-			{ date_retour_prevue: "2026-11-01", date_retour_effective: "2026-11-15" },
+			{ date_emprunt: "2026-11-20", date_retour_prevue: "2026-11-25" },
+		],
+		[
+			"rendu après plus de 30 jours",
+			false,
+			{ date_emprunt: "2026-10-01", date_retour_effective: "2026-11-15" },
 		],
 	])("%s → en_retard = %s", async (_, expected, overrides) => {
 		mockDb({ rows: [dbRow(overrides)] });
 		const { data } = await listLoans({ userId: 2 });
 		expect(data[0].en_retard).toBe(expected);
+	});
+});
+
+describe("listLoans - overdue", () => {
+	test("cherche les retards de l'utilisateur sur tous ses emprunts non rendus", async () => {
+		mockDb();
+		await listLoans({ userId: 2, page: 3 });
+
+		const [sql, params] = mockQuery.mock.calls[2];
+		expect(sql).toMatch(/WHERE e\.id_utilisateur = \?/);
+		expect(sql).toMatch(/e\.date_retour_effective IS NULL/);
+		expect(sql).toMatch(/e\.date_emprunt < \?/);
+		expect(sql).toMatch(/ORDER BY e\.date_emprunt ASC/);
+		expect(sql).not.toMatch(/LIMIT/);
+		expect(sql).not.toMatch(/CURDATE/);
+		// Aujourd'hui (2026-12-02) - 30 jours, calculé par Node et non par MySQL
+		expect(params).toEqual([2, "2026-11-02"]);
+	});
+
+	test("renvoie les retards, indépendamment de la page", async () => {
+		const overdue = [
+			{ id_emprunt: 3, titre: "Livre A", date_emprunt: "2026-10-15" },
+			{ id_emprunt: 5, titre: "Livre B", date_emprunt: "2026-10-28" },
+		];
+		mockDb({ total: 15, rows: [], overdue });
+		const result = await listLoans({ userId: 2, page: 2 });
+		expect(result.overdue).toEqual(overdue);
+	});
+
+	test("renvoie un tableau vide sans retard", async () => {
+		mockDb();
+		const result = await listLoans({ userId: 2 });
+		expect(result.overdue).toEqual([]);
 	});
 });

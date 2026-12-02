@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import PropTypes from 'prop-types'
 import toast from 'react-hot-toast'
-import { format, parseISO } from 'date-fns'
+import { addDays, differenceInCalendarDays, format, parseISO, startOfToday } from 'date-fns'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faRotateLeft, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons'
 import ReturnDialog from './ReturnDialog'
@@ -10,6 +10,7 @@ import './../styles/booklist.css'
 import './../styles/loan.css'
 
 const base = import.meta.env.VITE_BASE_URL || '/'
+const MAX_LOAN_DAYS = 30
 
 const formatDate = (isoDate) => format(parseISO(isoDate), 'dd/MM/yyyy')
 
@@ -35,12 +36,51 @@ LoanStatus.propTypes = {
     }).isRequired
 }
 
+const OverdueAlert = ({ overdue }) => {
+    if (overdue.length === 0) return null
+    const today = startOfToday()
+    const count = overdue.length
+    return (
+        <div className="overdue-alert" role="alert">
+            <p className="overdue-alert-title">
+                <FontAwesomeIcon icon={faTriangleExclamation} />
+                Vous avez {count} {count > 1 ? 'livres' : 'livre'} en retard
+            </p>
+            <p>
+                Un emprunt est limité à {MAX_LOAN_DAYS} jours, merci de {count > 1 ? 'les' : 'le'} rendre au plus vite :
+            </p>
+            <ul>
+                {overdue.map(loan => {
+                    const limit = addDays(parseISO(loan.date_emprunt), MAX_LOAN_DAYS)
+                    const daysLate = differenceInCalendarDays(today, limit)
+                    return (
+                        <li key={loan.id_emprunt}>
+                            « {loan.titre} » : emprunté le {formatDate(loan.date_emprunt)}
+                            {' '}({daysLate} {daysLate > 1 ? 'jours' : 'jour'} de retard)
+                        </li>
+                    )
+                })}
+            </ul>
+        </div>
+    )
+}
+
+OverdueAlert.propTypes = {
+    overdue: PropTypes.arrayOf(PropTypes.shape({
+        id_emprunt: PropTypes.number.isRequired,
+        titre: PropTypes.string.isRequired,
+        date_emprunt: PropTypes.string.isRequired
+    })).isRequired
+}
+
+// Section « Mes livres empruntés » de la page profil
 const MyLoans = () => {
     const navigate = useNavigate()
     const [searchParams, setSearchParams] = useSearchParams()
     const rawPage = searchParams.get('page')
     const [loans, setLoans] = useState(null)
     const [pagination, setPagination] = useState(null)
+    const [overdue, setOverdue] = useState([])
     const [error, setError] = useState('')
     const [loanToReturn, setLoanToReturn] = useState(null)
 
@@ -72,6 +112,7 @@ const MyLoans = () => {
             }
             setLoans(result.data)
             setPagination(result.pagination)
+            setOverdue(result.overdue)
         } catch (err) {
             console.error('Erreur:', err)
             setError('Impossible de récupérer vos emprunts.')
@@ -89,15 +130,16 @@ const MyLoans = () => {
     }
 
     if (error) {
-        return <div className="container"><p className="error-message">{error}</p></div>
+        return <section className="profile-section"><p className="error-message">{error}</p></section>
     }
     if (!loans) {
-        return <div className="container"><p>Chargement…</p></div>
+        return <section className="profile-section"><p>Chargement…</p></section>
     }
 
     return (
-        <div className="container">
-            <h2>Mes emprunts</h2>
+        <section className="profile-section">
+            <h3>Mes livres empruntés</h3>
+            <OverdueAlert overdue={overdue} />
             {loans.length === 0 ? (
                 <p>
                     Vous n&apos;avez aucun emprunt. <Link to="/books">Voir la liste des livres</Link>
@@ -166,7 +208,7 @@ const MyLoans = () => {
                     onConflict={fetchLoans}
                 />
             )}
-        </div>
+        </section>
     )
 }
 
