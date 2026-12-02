@@ -147,6 +147,11 @@
     container-type: inline-size;
 }
 
+/* Secours : si le tableau est quand même trop large, il défile au lieu d'être coupé */
+.loans-table-wrapper {
+    overflow-x: auto;
+}
+
 .loans-table th,
 .loans-table td {
     vertical-align: middle;
@@ -236,7 +241,8 @@
     .loans-table td[data-label] {
         display: flex;
         justify-content: space-between;
-        gap: 10px;
+        flex-wrap: wrap;
+        gap: 0 10px;
     }
 
     .loans-table td[data-label]::before {

@@ -16,7 +16,7 @@ header {
     align-items: center;
     top: 0px;
     left: 0px;
-    width: 100vw; /* étire #root (body en flex) ; border-box : sinon le padding ajoute 40 px et la page déborde */
+    width: 100%;
     box-sizing: border-box;
 }
 h1 {
@@ -249,4 +249,44 @@ p {
     height: auto;
     display: block;
     margin: 0 auto; 
+}
+/* Mise en page responsive.
+   body est en display: flex (index.css) : sans largeur explicite, #root se réduit à son contenu.
+   100vw sur le header compte aussi la barre de défilement, et overflow-x: hidden masquait ce qui dépassait */
+#root {
+    width: 100%;
+}
+
+@media (max-width: 768px) {
+    header {
+        justify-content: center;
+        gap: 15px;
+        padding: 10px;
+    }
+
+    .logo {
+        width: 80px;
+        height: auto;
+    }
+
+    header h1 { /* index.css, chargé après ce fichier, impose 3.2em à h1 */
+        font-size: 24px;
+    }
+
+    /* La sidebar passe au-dessus du contenu au lieu de lui prendre 240 px */
+    .childrenwrapper {
+        flex-direction: column;
+    }
+
+    #sidebar {
+        width: auto;
+        height: auto;
+    }
+
+    .container {
+        width: auto; /* booklist.css impose 80 % */
+        max-width: none;
+        margin: 10px 0;
+        padding: 15px;
+    }
 }
