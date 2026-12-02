@@ -16,7 +16,8 @@ header {
     align-items: center;
     top: 0px;
     left: 0px;
-    width: 100vw;
+    width: 100vw; /* étire #root (body en flex) ; border-box : sinon le padding ajoute 40 px et la page déborde */
+    box-sizing: border-box;
 }
 h1 {
     margin: 0;
@@ -159,6 +160,7 @@ footer {
     padding: 10px;
     bottom: 0;
     width: 100%;
+    box-sizing: border-box;
     position: sticky;
 }
 

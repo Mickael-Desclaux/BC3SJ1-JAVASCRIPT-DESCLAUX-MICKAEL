@@ -145,28 +145,30 @@ const MyLoans = () => {
                     Vous n&apos;avez aucun emprunt. <Link to="/books">Voir la liste des livres</Link>
                 </p>
             ) : (
-                <table>
+                <table className="loans-table">
                     <thead>
                         <tr>
-                            <th>Image</th>
-                            <th>Titre</th>
-                            <th>Auteur</th>
-                            <th>Emprunté le</th>
-                            <th>Retour prévu</th>
-                            <th>Statut</th>
-                            <th>Action</th>
+                            <th scope="col">Livre</th>
+                            <th scope="col">Emprunté le</th>
+                            <th scope="col">Retour prévu</th>
+                            <th scope="col">Statut</th>
+                            <th scope="col"><span className="visually-hidden">Action</span></th>
                         </tr>
                     </thead>
                     <tbody>
                         {loans.map(loan => (
                             <tr key={loan.id_emprunt}>
-                                <td><img className="book-image" src={loan.livre.photo_url} alt={loan.livre.titre} /></td>
-                                <td><Link to={`/book/${loan.livre.id}`}>{loan.livre.titre}</Link></td>
-                                <td>{loan.livre.auteur}</td>
-                                <td>{formatDate(loan.date_emprunt)}</td>
-                                <td>{formatDate(loan.date_retour_prevue)}</td>
-                                <td><LoanStatus loan={loan} /></td>
-                                <td>
+                                <td className="loan-book">
+                                    <img className="loan-cover" src={loan.livre.photo_url} alt="" />
+                                    <div>
+                                        <Link to={`/book/${loan.livre.id}`}>{loan.livre.titre}</Link>
+                                        <span className="loan-author">{loan.livre.auteur}</span>
+                                    </div>
+                                </td>
+                                <td className="loan-date" data-label="Emprunté le">{formatDate(loan.date_emprunt)}</td>
+                                <td className="loan-date" data-label="Retour prévu">{formatDate(loan.date_retour_prevue)}</td>
+                                <td data-label="Statut"><LoanStatus loan={loan} /></td>
+                                <td className="loan-action">
                                     {!loan.date_retour_effective && (
                                         <button className="loan-btn" onClick={() => setLoanToReturn(loan)}>
                                             <FontAwesomeIcon icon={faRotateLeft} />

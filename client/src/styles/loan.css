@@ -135,3 +135,126 @@
 .profile-section h3 {
     color: #007BFF;
 }
+
+/* Tableau des emprunts : 5 colonnes, puis cartes quand la section est étroite.
+   Requête de conteneur : la largeur utile dépend de la sidebar, pas seulement de l'écran */
+.profile-page {
+    flex: 1;
+    min-width: 0; /* sinon l'élément flex s'élargit à la taille du tableau et déborde */
+}
+
+.profile-section {
+    container-type: inline-size;
+}
+
+.loans-table th,
+.loans-table td {
+    vertical-align: middle;
+}
+
+.loan-book {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.loan-book a {
+    display: block;
+}
+
+.loan-cover {
+    flex: none;
+    width: 48px;
+    height: 68px;
+    object-fit: cover;
+    border-radius: 3px;
+    background-color: #F4F4F4;
+}
+
+.loan-author {
+    display: block;
+    margin-top: 4px;
+    font-size: 0.9em;
+}
+
+.loan-date {
+    white-space: nowrap;
+}
+
+.loan-action {
+    width: 1%; /* colonne ajustée au bouton */
+    text-align: right;
+}
+
+.loan-action .loan-btn {
+    white-space: nowrap;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+@container (max-width: 640px) {
+    .loans-table thead {
+        display: none;
+    }
+
+    .loans-table,
+    .loans-table tbody,
+    .loans-table tr,
+    .loans-table td {
+        display: block;
+        width: auto;
+    }
+
+    .loans-table,
+    .loans-table td {
+        border: none;
+    }
+
+    .loans-table tr {
+        margin-bottom: 15px;
+        padding: 12px;
+        border: 1px solid #DDD;
+        border-radius: 5px;
+    }
+
+    .loans-table td {
+        padding: 4px 0;
+    }
+
+    .loans-table td.loan-book {
+        display: flex;
+        padding-bottom: 10px;
+    }
+
+    .loans-table td[data-label] {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    .loans-table td[data-label]::before {
+        content: attr(data-label);
+        font-weight: bold;
+    }
+
+    .loans-table td.loan-action {
+        text-align: left;
+        padding-top: 10px;
+    }
+
+    .loans-table td.loan-action:empty {
+        display: none;
+    }
+
+    .loan-action .loan-btn {
+        width: 100%;
+        justify-content: center;
+    }
+}
