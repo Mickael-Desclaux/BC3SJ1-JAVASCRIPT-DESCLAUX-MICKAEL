@@ -1,0 +1,4 @@
+- déconnexion ne fonctionne pas
+- détail d'un livre ne fonctionne pas
+- requête sql non sécurisée dans book.js (put)
+- secret en clair dans le code (ligne 7 users.js)

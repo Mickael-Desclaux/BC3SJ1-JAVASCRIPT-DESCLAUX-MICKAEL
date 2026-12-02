@@ -1,7 +1,11 @@
 const express = require('express')
+const path = require('path')
 const server = require('./server')
 
 const app = express()
+
+// Préfixe des routes (ex: "/mon-app" en prod). Vide en local.
+const baseUrl = process.env.BASE_URL || ''
 
 app.use(`${baseUrl}/`,server)
 
