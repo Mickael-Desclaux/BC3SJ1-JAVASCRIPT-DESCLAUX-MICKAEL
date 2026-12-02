@@ -99,4 +99,51 @@ async function createLoan({ userId, bookId, dueDate }) {
 	}
 }
 
-module.exports = { createLoan, LoanError, MAX_LOAN_DAYS };
+async function returnLoan({ userId, loanId }) {
+	if (!Number.isInteger(loanId) || loanId <= 0) {
+		throw new LoanError(
+			400,
+			"L'identifiant d'emprunt doit être un entier positif",
+		);
+	}
+
+	const conn = db.promise();
+	const returnDate = format(new Date(), DATE_FORMAT);
+
+	// UPDATE conditionnel : un emprunt d'un autre utilisateur ou déjà rendu n'est pas modifié,
+	// et seul le premier de deux retours simultanés passe
+	const [update] = await conn.query(
+		"UPDATE emprunts SET date_retour_effective = ? WHERE id_emprunt = ? AND id_utilisateur = ? AND date_retour_effective IS NULL",
+		[returnDate, loanId, userId],
+	);
+	if (update.affectedRows === 0) {
+		const [existing] = await conn.query(
+			"SELECT id_emprunt FROM emprunts WHERE id_emprunt = ? AND id_utilisateur = ?",
+			[loanId, userId],
+		);
+		// 404 aussi pour l'emprunt d'un autre : on ne révèle pas qu'il existe
+		if (existing.length === 0) {
+			throw new LoanError(404, "Emprunt introuvable");
+		}
+		throw new LoanError(409, "Emprunt déjà rendu");
+	}
+
+	// DATE_FORMAT : mysql2 renverrait des objets Date, sérialisés en UTC (décalage d'un jour)
+	const [rows] = await conn.query(
+		`SELECT id_emprunt, id_livre, id_utilisateur,
+			DATE_FORMAT(date_emprunt, '%Y-%m-%d') AS date_emprunt,
+			DATE_FORMAT(date_retour_prevue, '%Y-%m-%d') AS date_retour_prevue,
+			DATE_FORMAT(date_retour_effective, '%Y-%m-%d') AS date_retour_effective
+		FROM emprunts WHERE id_emprunt = ?`,
+		[loanId],
+	);
+	const loan = rows[0];
+
+	await conn.query("UPDATE livres SET statut = 'disponible' WHERE id = ?", [
+		loan.id_livre,
+	]);
+
+	return loan;
+}
+
+module.exports = { createLoan, returnLoan, LoanError, MAX_LOAN_DAYS };
