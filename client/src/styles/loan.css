@@ -1,0 +1,76 @@
+/* Boutons d'emprunt — charte : bleu #007BFF (principal), gris #6C757D (secondaire), blanc #FFFFFF */
+
+.loan-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    width: auto; /* style.css force width: 100% sur tous les boutons */
+    font-family: 'Roboto', Arial, sans-serif;
+    background-color: #007BFF;
+    color: #FFFFFF;
+}
+
+.loan-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.65;
+}
+
+.loan-btn-unavailable,
+.loan-btn-unavailable:hover {
+    background-color: #6C757D;
+}
+
+.loan-btn-secondary,
+.loan-btn-secondary:hover {
+    background-color: #FFFFFF;
+    color: #6C757D;
+    border: 1px solid #6C757D;
+}
+
+/* Fenêtre d'emprunt */
+
+.borrow-dialog {
+    max-width: 400px;
+    width: 90%;
+    padding: 0;
+    border: none;
+    border-radius: 5px;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    background-color: #FFFFFF;
+    color: #6C757D;
+    font-family: 'Roboto', Arial, sans-serif;
+}
+
+.borrow-dialog::backdrop {
+    background-color: rgba(0, 0, 0, 0.4);
+}
+
+.borrow-dialog form {
+    max-width: none;
+    margin: 0;
+    box-shadow: none;
+}
+
+.borrow-dialog h3 {
+    margin-top: 0;
+    color: #007BFF;
+}
+
+.borrow-dialog label {
+    display: block;
+    margin-bottom: 8px;
+}
+
+.borrow-dialog input {
+    border: 1px solid #6C757D;
+    border-radius: 5px;
+    font-family: 'Roboto', Arial, sans-serif;
+    color: #6C757D;
+}
+
+.borrow-dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 10px;
+}

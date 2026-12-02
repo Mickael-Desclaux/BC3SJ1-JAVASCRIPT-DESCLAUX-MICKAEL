@@ -1,20 +1,33 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
+import toast from 'react-hot-toast'
+import { format, parseISO } from 'date-fns'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { faBookOpen } from '@fortawesome/free-solid-svg-icons'
+import BorrowDialog from './BorrowDialog'
 import './../styles/booklist.css'
+import './../styles/loan.css'
 
 const BookList = () => {
     const navigate = useNavigate()
     const [books, setBooks] = useState([])
     const [userRole, setUserRole] = useState('')
+    const [bookToBorrow, setBookToBorrow] = useState(null)
     const base = import.meta.env.VITE_BASE_URL || '/'
+    // '' tant que la session n'est pas connue : on n'affiche pas la colonne en attendant
+    const isLoggedIn = userRole !== '' && userRole !== 'Guest'
 
-    useEffect(() => {
+    const fetchBooks = () => {
         fetch(base+'api/books', {
             credentials: 'include'
         })
             .then(response => response.json())
             .then(data => setBooks(data))
             .catch(error => console.error('Erreur:', error))
+    }
+
+    useEffect(() => {
+        fetchBooks()
         fetch(base+'api/session', {
             credentials: 'include'
         })
@@ -25,6 +38,13 @@ const BookList = () => {
             .then(data => setUserRole(data.user.role || 'Guest'))
             .catch(error => setUserRole('Guest'))
     }, [])
+
+    const handleBorrowed = (loan) => {
+        const dueDate = format(parseISO(loan.date_retour_prevue), 'dd/MM/yyyy')
+        toast.success(`« ${bookToBorrow.titre} » emprunté, retour prévu le ${dueDate}`)
+        setBookToBorrow(null)
+        fetchBooks()
+    }
 
     const handleAddBook = () => {
         navigate('/add_book')
@@ -47,6 +67,7 @@ const BookList = () => {
                             <th>Date de publication</th>
                             <th>Statut</th>
                             <th>Détails</th>
+                            {isLoggedIn && <th>Emprunt</th>}
                         </tr>
                     </thead>
                     <tbody>
@@ -58,6 +79,20 @@ const BookList = () => {
                                 <td>{book.date_publication}</td>
                                 <td>{book.statut}</td>
                                 <td><a href={`${base}book/${book.id}`}>Voir les détails</a></td>
+                                {isLoggedIn && (
+                                    <td>
+                                        {book.statut === 'disponible' ? (
+                                            <button className="loan-btn" onClick={() => setBookToBorrow(book)}>
+                                                <FontAwesomeIcon icon={faBookOpen} />
+                                                Emprunter
+                                            </button>
+                                        ) : (
+                                            <button className="loan-btn loan-btn-unavailable" disabled>
+                                                Indisponible
+                                            </button>
+                                        )}
+                                    </td>
+                                )}
                             </tr>
                         ))}
                     </tbody>
@@ -69,6 +104,14 @@ const BookList = () => {
                 <button onClick={handleAddBook}>Ajouter un livre</button>
             )}
             <button onClick={handleHome}>Retour à l'accueil</button>
+            {bookToBorrow && (
+                <BorrowDialog
+                    book={bookToBorrow}
+                    onClose={() => setBookToBorrow(null)}
+                    onBorrowed={handleBorrowed}
+                    onConflict={fetchBooks}
+                />
+            )}
         </div>
     );
 };

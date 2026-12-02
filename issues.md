@@ -1,4 +1,4 @@
 - déconnexion ne fonctionne pas
 - détail d'un livre ne fonctionne pas
-- requête sql non sécurisée dans book.js (put)
 - secret en clair dans le code (ligne 7 users.js)
+- police Roboto (charte graphique) jamais chargée dans le client : tout s'affichait en Arial (corrigé avec @fontsource/roboto)

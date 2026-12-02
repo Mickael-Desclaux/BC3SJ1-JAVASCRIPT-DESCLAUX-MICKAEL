@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { BrowserRouter as Router, Route, Routes } from 'react-router-dom'
+import { Toaster } from 'react-hot-toast'
 import Template from './components/Template.jsx'
 import AddBook from './components/AddABook'
 import BookDetails from './components/BookDetails'
@@ -16,6 +17,14 @@ function App() {
     const [userT, setUserT] = useState(null)
     return (
         <Router basename={base === "/" || "http://localhost:3000/" ? "/" :`/${base}`}>
+            {/* Notifications aux couleurs de la charte (texte gris, icône de succès bleue) */}
+            <Toaster
+                position="top-right"
+                toastOptions={{
+                    style: { fontFamily: "'Roboto', Arial, sans-serif", color: '#6C757D', background: '#FFFFFF' },
+                    success: { iconTheme: { primary: '#007BFF', secondary: '#FFFFFF' } }
+                }}
+            />
             <Routes>
                 <Route path="/" element={<Template userT={userT}><BookList /></Template>} />
                 <Route path="/register" element={<Template userT={userT} page="Inscription"><Register /></Template>} />
