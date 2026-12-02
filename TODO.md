@@ -28,4 +28,4 @@ date_retour_effective : Date de retour effective
   - Les utilisateurs peuvent à tout moment déclarer le retour d’un livre. OK côté back, front à faire
 
 - Visualisation des emprunts :
-  - Les utilisateurs peuvent visualiser leurs emprunts.
+  - Les utilisateurs peuvent visualiser leurs emprunts. Ok côté back, front à faire
